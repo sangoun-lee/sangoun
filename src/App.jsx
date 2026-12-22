@@ -801,6 +801,21 @@ export default function App() {
           </div>
         </div>
       )}
+
+          {showAgentDemo && (
+            <div className="mt-6">
+              <div className="mb-2 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowAgentDemo(false)}
+                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                >
+                  Close panel ×
+                </button>
+              </div>
+              <MultiAgentReviewDemo />
+            </div>
+          )}
     </div>
   );
 }
