@@ -1,4 +1,5 @@
 import McpMatrixDemo from './components/McpMatrixDemo';
+import FairnessRubricDemo from './components/FairnessRubricDemo';
 import CcmBlueprintDemo from './components/CcmBlueprintDemo';
 import React, { useState, useEffect } from 'react';
 import {
@@ -167,6 +168,7 @@ export default function App() {
   const [selectedMvp, setSelectedMvp] = useState(null);
   const [showMcpDemo, setShowMcpDemo] = useState(false);
   const [showCcmDemo, setShowCcmDemo] = useState(false);
+  const [showFairnessDemo, setShowFairnessDemo] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -463,10 +465,16 @@ export default function App() {
                     onClick={() => {
                   if (mvp.title.includes('MCP')) {
                     setShowCcmDemo(false);
+                    setShowFairnessDemo(false);
                     setShowMcpDemo((prev) => !prev);
                   } else if (mvp.title.includes('Continuous Control')) {
                     setShowMcpDemo(false);
+                    setShowFairnessDemo(false);
                     setShowCcmDemo((prev) => !prev);
+                  } else if (mvp.title.includes('Fairness')) {
+                    setShowMcpDemo(false);
+                    setShowCcmDemo(false);
+                    setShowFairnessDemo((prev) => !prev);
                   } else {
                     setSelectedMvp(mvp);
                   }
@@ -508,6 +516,21 @@ export default function App() {
                 </button>
               </div>
               <CcmBlueprintDemo />
+            </div>
+          )}
+        
+          {showFairnessDemo && (
+            <div className="mt-6">
+              <div className="mb-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowFairnessDemo(false)}
+                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                >
+                  Close panel ×
+                </button>
+              </div>
+              <FairnessRubricDemo />
             </div>
           )}
         </section>
