@@ -1,6 +1,7 @@
 import McpMatrixDemo from './components/McpMatrixDemo';
 import FairnessRubricDemo from './components/FairnessRubricDemo';
 import CcmBlueprintDemo from './components/CcmBlueprintDemo';
+import MultiAgentReviewDemo from './components/MultiAgentReviewDemo';
 import React, { useState, useEffect } from 'react';
 import {
   Mail,
@@ -172,6 +173,7 @@ export default function App() {
   const [selectedMvp, setSelectedMvp] = useState(null);
   const [showMcpDemo, setShowMcpDemo] = useState(false);
   const [showCcmDemo, setShowCcmDemo] = useState(false);
+  const [showAgentDemo, setShowAgentDemo] = useState(false);
   const [showFairnessDemo, setShowFairnessDemo] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
