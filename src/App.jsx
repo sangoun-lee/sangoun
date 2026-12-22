@@ -1,4 +1,5 @@
 import McpMatrixDemo from './components/McpMatrixDemo';
+import CcmBlueprintDemo from './components/CcmBlueprintDemo';
 import React, { useState, useEffect } from 'react';
 import {
   Mail,
@@ -165,6 +166,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedMvp, setSelectedMvp] = useState(null);
   const [showMcpDemo, setShowMcpDemo] = useState(false);
+  const [showCcmDemo, setShowCcmDemo] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -460,7 +462,11 @@ export default function App() {
                     type="button"
                     onClick={() => {
                   if (mvp.title.includes('MCP')) {
+                    setShowCcmDemo(false);
                     setShowMcpDemo((prev) => !prev);
+                  } else if (mvp.title.includes('Continuous Control')) {
+                    setShowMcpDemo(false);
+                    setShowCcmDemo((prev) => !prev);
                   } else {
                     setSelectedMvp(mvp);
                   }
@@ -487,6 +493,21 @@ export default function App() {
                 </button>
               </div>
               <McpMatrixDemo />
+            </div>
+          )}
+        
+          {showCcmDemo && (
+            <div className="mt-6">
+              <div className="mb-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowCcmDemo(false)}
+                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                >
+                  Close panel ×
+                </button>
+              </div>
+              <CcmBlueprintDemo />
             </div>
           )}
         </section>
