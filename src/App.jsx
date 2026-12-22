@@ -562,7 +562,7 @@ export default function App() {
                   AI Governance · Interactive MVP
                 </div>
                 <h3 className="mt-1 text-base font-semibold text-zinc-950">
-                  Multi-Agent Security Review Orchestrator (S11)
+                  Multi-Agent Security Review Orchestrator
                 </h3>
                 <p className="mt-1 text-xs text-zinc-600">
                   Simulate 5 specialist review agents (Privacy, App/Cloud Sec, AI Risk, Agentic Tools, Policy) and human-approval gates.
