@@ -550,7 +550,49 @@ export default function App() {
               <FairnessRubricDemo />
             </div>
           )}
-        </section>
+        
+
+          <div className="mt-6 rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <div
+                  className="text-[11px] font-medium text-emerald-700"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  AI Governance · Interactive MVP
+                </div>
+                <h3 className="mt-1 text-base font-semibold text-zinc-950">
+                  Multi-Agent Security Review Orchestrator (S11)
+                </h3>
+                <p className="mt-1 text-xs text-zinc-600">
+                  Simulate 5 specialist review agents (Privacy, App/Cloud Sec, AI Risk, Agentic Tools, Policy) and human-approval gates.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAgentDemo((prev) => !prev)}
+                className="shrink-0 rounded-md border border-zinc-900 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-zinc-800"
+              >
+                {showAgentDemo ? 'Hide Simulator' : 'Open Simulator'}
+              </button>
+            </div>
+
+            {showAgentDemo && (
+              <div className="mt-5 border-t border-zinc-200 pt-5">
+                <div className="mb-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowAgentDemo(false)}
+                    className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                  >
+                    Close panel ×
+                  </button>
+                </div>
+                <MultiAgentReviewDemo />
+              </div>
+            )}
+          </div>
+</section>
 
         {/* Credentials & Speaking */}
         <section id="credentials" className="border-b border-zinc-200 py-14 sm:py-16">
