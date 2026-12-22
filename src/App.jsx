@@ -467,7 +467,6 @@ export default function App() {
               </article>
             ))}
           </div>
-          <McpMatrixDemo />
         </section>
 
         {/* Credentials & Speaking */}
@@ -644,7 +643,7 @@ export default function App() {
           onClick={() => setSelectedMvp(null)}
         >
           <div
-            className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-xl"
+            className={`w-full ${selectedMvp?.title?.includes('MCP') ? 'max-w-5xl' : 'max-w-lg'} rounded-xl border border-zinc-200 bg-white p-6 shadow-xl`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -688,6 +687,12 @@ export default function App() {
                     </li>
                   ))}
                 </ul>
+            {selectedMvp.title?.includes('MCP') && (
+              <div className="mt-4 max-h-[60vh] overflow-y-auto">
+                <McpMatrixDemo />
+              </div>
+            )}
+
               </div>
             </div>
 
