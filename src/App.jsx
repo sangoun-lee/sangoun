@@ -1,3 +1,4 @@
+import McpMatrixDemo from './components/McpMatrixDemo';
 import React, { useState, useEffect } from 'react';
 import {
   Mail,
