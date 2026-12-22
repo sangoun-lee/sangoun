@@ -164,6 +164,7 @@ export default function App() {
   const [activeNav, setActiveNav] = useState('overview');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedMvp, setSelectedMvp] = useState(null);
+  const [showMcpDemo, setShowMcpDemo] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -457,7 +458,13 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => setSelectedMvp(mvp)}
+                    onClick={() => {
+                  if (mvp.title.includes('MCP')) {
+                    setShowMcpDemo((prev) => !prev);
+                  } else {
+                    setSelectedMvp(mvp);
+                  }
+                }}
                     className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-900 hover:text-emerald-700"
                   >
                     Inspect MVP brief
@@ -467,6 +474,21 @@ export default function App() {
               </article>
             ))}
           </div>
+        
+          {showMcpDemo && (
+            <div className="mt-6">
+              <div className="mb-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowMcpDemo(false)}
+                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                >
+                  Close panel ×
+                </button>
+              </div>
+              <McpMatrixDemo />
+            </div>
+          )}
         </section>
 
         {/* Credentials & Speaking */}
@@ -643,7 +665,7 @@ export default function App() {
           onClick={() => setSelectedMvp(null)}
         >
           <div
-            className={`w-full ${selectedMvp?.title?.includes('MCP') ? 'max-w-5xl' : 'max-w-lg'} rounded-xl border border-zinc-200 bg-white p-6 shadow-xl`}
+            className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -687,13 +709,7 @@ export default function App() {
                     </li>
                   ))}
                 </ul>
-            {selectedMvp.title?.includes('MCP') && (
-              <div className="mt-4 max-h-[60vh] overflow-y-auto">
-                <McpMatrixDemo />
-              </div>
-            )}
-
-              </div>
+</div>
             </div>
 
             <div className="mt-5 flex justify-end">
