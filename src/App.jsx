@@ -144,13 +144,17 @@ const MVP_PROJECTS = [
 ];
 
 const CREDENTIALS_STRIP = [
-  'CISSP',
-  'ISO 27001 Lead Auditor & Implementer',
-  'CCAR-P / CCDV-F / CCAO-F',
-  'DEF CON 28 & 29 Speaker',
-  'UChicago MPP',
-  'SNU MS',
-  'Waseda BA',
+  { label: 'CISSP', url: 'https://www.credly.com/earner/earned/badge/e04aca70-8125-4a80-a91d-ca11b7bca910' },
+  { label: 'ISO 27001 Lead Auditor & Implementer (EY CertifyPoint)', url: '' },
+  { label: 'CCAR-P', url: 'https://www.credly.com/earner/earned/badge/c3ee7e3f-5713-4056-ada7-713642e5b21a' },
+  { label: 'CCDV-F', url: 'https://www.credly.com/earner/earned/badge/f0b362c6-e8de-4615-b9d4-e70bb49d0caa' },
+  { label: 'CCAO-F', url: '' },
+  { label: 'Security+', url: 'https://www.credly.com/earner/earned/badge/10ec2089-6e72-4dbc-99c1-83af853fff74' },
+  { label: 'DEF CON 28 Speaker', url: 'https://www.youtube.com/watch?v=wNu4wAAQY-8' },
+  { label: 'DEF CON 29 Speaker', url: 'https://www.youtube.com/watch?v=UF5RhUXqkBQ' },
+  { label: 'UChicago MPP', url: '' },
+  { label: 'SNU MS', url: '' },
+  { label: 'Waseda BA', url: '' },
 ];
 
 const RECOGNITIONS = [
@@ -548,15 +552,31 @@ export default function App() {
           </h2>
 
           <div className="mt-6 flex flex-wrap gap-2">
-            {CREDENTIALS_STRIP.map((cred) => (
-              <span
-                key={cred}
-                className="rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-800"
-                style={{ fontFamily: "'JetBrains Mono', monospace" }}
-              >
-                {cred}
-              </span>
-            ))}
+            {CREDENTIALS_STRIP.map((cred) => {
+              const label = typeof cred === 'string' ? cred : cred.label;
+              const url = typeof cred === 'string' ? '' : cred.url;
+              return url ? (
+                <a
+                  key={label}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-900 hover:bg-white hover:text-zinc-950"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  {label}
+                  <span className="text-zinc-400">↗</span>
+                </a>
+              ) : (
+                <span
+                  key={label}
+                  className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-800"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  {label}
+                </span>
+              );
+            })}
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
