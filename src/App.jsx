@@ -490,6 +490,17 @@ export default function App() {
                     Inspect MVP brief
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCcmDemo(false);
+                    setShowAgentDemo((prev) => !prev);
+                  }}
+                  className="rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 hover:border-zinc-900"
+                >
+                  {showAgentDemo ? 'Hide Agent Review MVP' : 'Open Agent Review MVP'}
+                </button>
                 </div>
               </article>
             ))}
