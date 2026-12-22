@@ -467,6 +467,7 @@ export default function App() {
               </article>
             ))}
           </div>
+          <McpMatrixDemo />
         </section>
 
         {/* Credentials & Speaking */}
