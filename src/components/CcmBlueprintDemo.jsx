@@ -215,7 +215,7 @@ const STATUS_STYLE = {
 };
 
 export default function CcmBlueprintDemo() {
-  const [activeTab, setActiveTab] = useState('concept'); // 'pipeline' | 'concept'
+  const [activeTab, setActiveTab] = useState('concept'); // 'concept' | 'pipeline'
   const [selectedNodeId, setSelectedNodeId] = useState('05');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All');
@@ -303,22 +303,11 @@ export default function CcmBlueprintDemo() {
           </h3>
         </div>
 
-        {/* Tab Switcher */}
+        {/* Tab Switcher: Concept Map (Left) -> Pipeline & Drift (Right) */}
         <div
           className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-1 text-xs"
           style={{ fontFamily: "'JetBrains Mono', monospace" }}
         >
-          <button
-            type="button"
-            onClick={() => setActiveTab('pipeline')}
-            className={`rounded-md px-3 py-1.5 transition ${
-              activeTab === 'pipeline'
-                ? 'bg-zinc-900 font-medium text-white'
-                : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            Pipeline &amp; Drift
-          </button>
           <button
             type="button"
             onClick={() => setActiveTab('concept')}
@@ -330,10 +319,21 @@ export default function CcmBlueprintDemo() {
           >
             Intake-to-Memo Concept Map
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('pipeline')}
+            className={`rounded-md px-3 py-1.5 transition ${
+              activeTab === 'pipeline'
+                ? 'bg-zinc-900 font-medium text-white'
+                : 'text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            Pipeline &amp; Drift
+          </button>
         </div>
       </div>
 
-      {/* TAB 1: Concept Map */}
+      {/* TAB 1 (Left / Default): Concept Map */}
       {activeTab === 'concept' && (
         <div className="mt-5">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
@@ -348,7 +348,6 @@ export default function CcmBlueprintDemo() {
             </span>
           </div>
 
-          {/* Clickable Flow Grid */}
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {CONCEPT_NODES.map((node, idx) => {
               const Icon = node.icon;
@@ -391,7 +390,6 @@ export default function CcmBlueprintDemo() {
             })}
           </div>
 
-          {/* Selected Node Detail Inspector */}
           <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
               <div>
@@ -446,7 +444,7 @@ export default function CcmBlueprintDemo() {
         </div>
       )}
 
-      {/* TAB 2: Pipeline & Drift */}
+      {/* TAB 2 (Right): Pipeline & Drift */}
       {activeTab === 'pipeline' && (
         <div className="mt-4">
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -469,7 +467,6 @@ export default function CcmBlueprintDemo() {
             </button>
           </div>
 
-          {/* 4-Stage Pipeline */}
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {WORKFLOW_STAGES.map((stage) => (
               <div key={stage.step} className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5">
@@ -489,7 +486,6 @@ export default function CcmBlueprintDemo() {
             ))}
           </div>
 
-          {/* Snapshot Summary */}
           <div
             className="mt-4 flex flex-wrap items-center gap-3 text-xs"
             style={{ fontFamily: "'JetBrains Mono', monospace" }}
@@ -507,7 +503,6 @@ export default function CcmBlueprintDemo() {
             </span>
           </div>
 
-          {/* Filters */}
           <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
@@ -554,7 +549,6 @@ export default function CcmBlueprintDemo() {
             </div>
           </div>
 
-          {/* Table */}
           <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-200">
             <table className="w-full min-w-[780px] border-collapse text-left text-xs">
               <thead
