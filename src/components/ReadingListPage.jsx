@@ -27,7 +27,6 @@ const TABS = [
 ];
 
 const STATUSES = ['Completed', 'In Progress', 'Reference'];
-
 const DEFAULT_CATEGORIES = [
   'Agentic Security',
   'AI Evals & Risk',
@@ -49,21 +48,106 @@ const EMPTY_FORM = {
   takeawaysText: '',
   notes: '',
   noteBulletsText: '',
+  noteTablesText: '',
   noteImages: [],
   citation: '',
   bibtex: '',
 };
 
+function renderInlineMarkdown(text) {
+  if (!text) return '';
+  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) {
+      return (
+        <strong key={idx} className="font-semibold text-zinc-950">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function parseNoteBlocks(raw) {
+  if (!raw || !raw.trim()) return [];
+  const normalized = raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\s*\|\|\s*/g, '\n')
+    .replace(/\s+(#{1,3}\s+)/g, '\n\n$1');
+
+  const lines = normalized.split('\n').map((l) => l.trim());
+  const blocks = [];
+  let heading = '';
+  let tableBuf = [];
+
+  const flushTable = () => {
+    const pipeLines = tableBuf.filter((l) => l.includes('|'));
+    tableBuf = [];
+    if (pipeLines.length < 2) {
+      pipeLines.forEach((l) => blocks.push({ type: 'text', heading, text: l }));
+      heading = '';
+      return;
+    }
+
+    const splitRow = (row) =>
+      row
+        .replace(/^\|+/, '')
+        .replace(/\|+$/, '')
+        .split('|')
+        .map((c) => c.trim());
+
+    const headers = splitRow(pipeLines[0]);
+    const sepIdx = pipeLines.findIndex((l, idx) => idx > 0 && /^[\s|:-]+$/.test(l));
+    const bodyStart = sepIdx === 1 ? 2 : 1;
+    const rows = pipeLines
+      .slice(bodyStart)
+      .map(splitRow)
+      .filter((r) => r.some(Boolean));
+
+    if (headers.length > 0 && rows.length > 0) {
+      blocks.push({ type: 'table', heading, headers, rows });
+      heading = '';
+    }
+  };
+
+  for (const line of lines) {
+    if (!line) {
+      flushTable();
+      continue;
+    }
+    if (/^#{1,3}\s+/.test(line)) {
+      flushTable();
+      heading = line.replace(/^#{1,3}\s+/, '').trim();
+      continue;
+    }
+    if (line.includes('|')) {
+      tableBuf.push(line);
+    } else {
+      flushTable();
+      blocks.push({ type: 'text', heading, text: line });
+      heading = '';
+    }
+  }
+  flushTable();
+  return blocks;
+}
+
 function parseBibtex(raw) {
   if (!raw || !raw.trim()) return {};
   const extractField = (name) => {
-    const re = new RegExp(`${name}\\s*=\\s*(?:\\{([^{}]*(?:\\{[^{}]*\\}[^{}]*)*)\\}|"([^"]*)")`, 'i');
+    const re = new RegExp(
+      `${name}\\s*=\\s*(?:\\{([^{}]*(?:\\{[^{}]*\\}[^{}]*)*)\\}|"([^"]*)")`,
+      'i'
+    );
     const m = raw.match(re);
     return m ? (m[1] || m[2] || '').replace(/\s+/g, ' ').trim() : '';
   };
 
   const title = extractField('title').replace(/[{}]/g, '');
-  const authors = extractField('author').replace(/\s+and\s+/gi, ', ').replace(/[{}]/g, '');
+  const authors = extractField('author')
+    .replace(/\s+and\s+/gi, ', ')
+    .replace(/[{}]/g, '');
   const year = extractField('year');
   const venue =
     extractField('booktitle') ||
@@ -92,9 +176,78 @@ function loadInitialItems() {
   }
 }
 
+function NoteBlocksView({ blocks }) {
+  if (!blocks.length) return null;
+  return (
+    <div className="space-y-4">
+      {blocks.map((blk, idx) => {
+        if (blk.type === 'table') {
+          return (
+            <div key={idx} className="space-y-1.5">
+              {blk.heading && (
+                <div
+                  className="text-[11px] font-semibold text-zinc-800"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  {blk.heading}
+                </div>
+              )}
+              <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-zinc-200 bg-zinc-50">
+                      {blk.headers.map((h, hIdx) => (
+                        <th
+                          key={hIdx}
+                          className="whitespace-nowrap px-3 py-2 font-semibold text-zinc-900"
+                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                        >
+                          {renderInlineMarkdown(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {blk.rows.map((row, rIdx) => (
+                      <tr key={rIdx} className="border-b border-zinc-100 last:border-b-0">
+                        {blk.headers.map((_, cIdx) => (
+                          <td key={cIdx} className="px-3 py-2 align-top text-zinc-700">
+                            {renderInlineMarkdown(row[cIdx] || '')}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div
+            key={idx}
+            className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-emerald-950"
+          >
+            {blk.heading && (
+              <div
+                className="mb-1 text-[11px] font-semibold text-emerald-900"
+                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+              >
+                {blk.heading}
+              </div>
+            )}
+            <p>{renderInlineMarkdown(blk.text)}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ReadingListPage() {
   const [items, setItems] = useState(loadInitialItems);
-  const [mode, setMode] = useState('reader'); // 'reader' | 'author' (author only in DEV)
+  const [mode, setMode] = useState('reader');
   const isAuthor = IS_DEV && mode === 'author';
 
   const [query, setQuery] = useState('');
@@ -116,7 +269,7 @@ export default function ReadingListPage() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   }, [items]);
 
@@ -145,6 +298,11 @@ export default function ReadingListPage() {
       return matchCat && matchQ;
     });
   }, [items, query, category]);
+
+  const previewBlocks = useMemo(
+    () => parseNoteBlocks([form.noteTablesText, form.notes].filter(Boolean).join('\n\n')),
+    [form.noteTablesText, form.notes]
+  );
 
   const handleSelect = (id) => {
     if (activeId === id) {
@@ -184,6 +342,7 @@ export default function ReadingListPage() {
       takeawaysText: (item.takeaways || []).join('\n'),
       notes: item.notes || '',
       noteBulletsText: (item.noteBullets || []).join('\n'),
+      noteTablesText: item.noteTablesText || '',
       noteImages: Array.isArray(item.noteImages) ? item.noteImages : [],
       citation: item.citation || '',
       bibtex: item.bibtex || '',
@@ -274,6 +433,7 @@ export default function ReadingListPage() {
       takeaways: form.takeawaysText.split('\n').map((l) => l.trim()).filter(Boolean),
       notes: form.notes.trim(),
       noteBullets: form.noteBulletsText.split('\n').map((l) => l.trim()).filter(Boolean),
+      noteTablesText: form.noteTablesText.trim(),
       noteImages: form.noteImages,
       citation:
         form.citation.trim() ||
@@ -336,7 +496,6 @@ export default function ReadingListPage() {
 
   return (
     <section className="mx-auto max-w-4xl px-5 py-12 text-zinc-900">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end">
         <div>
           <div
@@ -359,7 +518,6 @@ export default function ReadingListPage() {
           </p>
         </div>
 
-        {/* Local-only Mode Switcher */}
         {IS_DEV && (
           <div
             className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-1 text-[11px]"
@@ -387,7 +545,6 @@ export default function ReadingListPage() {
         )}
       </div>
 
-      {/* Author Toolbar (DEV only) */}
       {isAuthor && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-4 py-3">
           <span
@@ -432,7 +589,6 @@ export default function ReadingListPage() {
         </div>
       )}
 
-      {/* Author Form */}
       {isAuthor && showForm && (
         <form
           onSubmit={handleSaveForm}
@@ -456,7 +612,6 @@ export default function ReadingListPage() {
             </div>
           )}
 
-          {/* BibTeX Auto-parser */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-zinc-700">BibTeX (optional auto-fill)</label>
@@ -607,7 +762,7 @@ export default function ReadingListPage() {
           </label>
 
           <label className="block text-xs text-zinc-700">
-            My Notes (paragraph)
+            My Notes (short text)
             <textarea
               rows={2}
               value={form.notes}
@@ -626,7 +781,30 @@ export default function ReadingListPage() {
             />
           </label>
 
-          {/* Paste / Upload Images */}
+          <div className="space-y-2">
+            <label className="block text-xs text-zinc-700">
+              My Notes Tables &amp; Sections (Markdown or ||-joined paste)
+              <textarea
+                rows={5}
+                value={form.noteTablesText}
+                onChange={(e) => setForm({ ...form, noteTablesText: e.target.value })}
+                placeholder={'## Overview\n| Col 1 | Col 2 |\n| --- | --- |\n| A | B |'}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-[11px] text-zinc-900"
+              />
+            </label>
+            {previewBlocks.length > 0 && (
+              <div className="rounded-lg border border-zinc-200 bg-white p-3">
+                <div
+                  className="mb-2 text-[10px] font-medium uppercase tracking-wider text-zinc-400"
+                  style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                >
+                  Live Preview
+                </div>
+                <NoteBlocksView blocks={previewBlocks} />
+              </div>
+            )}
+          </div>
+
           <div className="space-y-2">
             <div
               onPaste={handleImagePaste}
@@ -702,7 +880,6 @@ export default function ReadingListPage() {
         </form>
       )}
 
-      {/* Filter & Search */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
@@ -734,12 +911,14 @@ export default function ReadingListPage() {
         </div>
       </div>
 
-      {/* List */}
       <div className="mt-6 space-y-3">
         {filtered.map((item) => {
           const isOpen = activeId === item.id;
           const noteBullets = Array.isArray(item.noteBullets) ? item.noteBullets : [];
           const noteImages = Array.isArray(item.noteImages) ? item.noteImages : [];
+          const noteBlocks = parseNoteBlocks(
+            [item.noteTablesText, item.notes].filter(Boolean).join('\n\n')
+          );
 
           return (
             <article
@@ -880,18 +1059,19 @@ export default function ReadingListPage() {
 
                     {activeTab === 'notes' && (
                       <div className="space-y-4">
-                        {(item.notes || noteBullets.length > 0) ? (
+                        {noteBullets.length > 0 && (
                           <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3.5 text-emerald-950">
-                            {item.notes && <p className="mb-2">{item.notes}</p>}
-                            {noteBullets.length > 0 && (
-                              <ul className="list-disc space-y-1 pl-4">
-                                {noteBullets.map((b, idx) => (
-                                  <li key={idx}>{b}</li>
-                                ))}
-                              </ul>
-                            )}
+                            <ul className="list-disc space-y-1 pl-4">
+                              {noteBullets.map((b, idx) => (
+                                <li key={idx}>{renderInlineMarkdown(b)}</li>
+                              ))}
+                            </ul>
                           </div>
-                        ) : (
+                        )}
+
+                        <NoteBlocksView blocks={noteBlocks} />
+
+                        {!noteBullets.length && !noteBlocks.length && !noteImages.length && (
                           <p className="text-zinc-500">No personal notes yet.</p>
                         )}
 
