@@ -2,6 +2,7 @@ import McpMatrixDemo from './components/McpMatrixDemo';
 import FairnessRubricDemo from './components/FairnessRubricDemo';
 import CcmBlueprintDemo from './components/CcmBlueprintDemo';
 import MultiAgentReviewDemo from './components/MultiAgentReviewDemo';
+import ReadingListPage from './components/ReadingListPage';
 import React, { useState, useEffect } from 'react';
 import {
   Mail,
@@ -174,6 +175,7 @@ export default function App() {
   const [showMcpDemo, setShowMcpDemo] = useState(false);
   const [showCcmDemo, setShowCcmDemo] = useState(false);
   const [showAgentDemo, setShowAgentDemo] = useState(false);
+  const [activePage, setActivePage] = useState('portfolio');
   const [showFairnessDemo, setShowFairnessDemo] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -215,7 +217,24 @@ export default function App() {
   };
 
   return (
-    <div
+    <div className="min-h-screen bg-white text-zinc-900">
+      <div className="mx-auto flex max-w-5xl items-center justify-end px-5 pt-4">
+        <button
+          type="button"
+          onClick={() => {
+            setActivePage((p) => (p === 'reading' ? 'portfolio' : 'reading'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-900 hover:bg-zinc-50"
+          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+        >
+          {activePage === 'reading' ? '← Back to Portfolio' : 'Reading List →'}
+        </button>
+      </div>
+      {activePage === 'reading' ? (
+        <ReadingListPage />
+      ) : (
+        <div
       className="min-h-screen bg-[#FAFAFA] text-[#18181B] selection:bg-[#18181B] selection:text-white"
       style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
@@ -858,6 +877,9 @@ export default function App() {
               <MultiAgentReviewDemo />
             </div>
           )}
+    </div>
+  
+      )}
     </div>
   );
 }
