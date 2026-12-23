@@ -1,13 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
   Copy,
+  Download,
   ExternalLink,
+  Image as ImageIcon,
+  Pencil,
+  Plus,
   Search,
   Tag,
+  Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import readingListData from '../data/readingList.json';
+
+const IS_DEV = Boolean(import.meta.env.DEV);
+const STORAGE_KEY = 'sangoun_reading_list_author_v1';
 
 const TABS = [
   { id: 'summary', label: 'Summary' },
@@ -16,22 +26,110 @@ const TABS = [
   { id: 'citation', label: 'Citation' },
 ];
 
+const STATUSES = ['Completed', 'In Progress', 'Reference'];
+
+const DEFAULT_CATEGORIES = [
+  'Agentic Security',
+  'AI Evals & Risk',
+  'Governance & Standards',
+];
+
+const EMPTY_FORM = {
+  id: null,
+  title: '',
+  authors: '',
+  year: '2026',
+  venue: '',
+  category: 'Agentic Security',
+  status: 'Completed',
+  url: '',
+  tagsText: '',
+  application: '',
+  summary: '',
+  takeawaysText: '',
+  notes: '',
+  noteBulletsText: '',
+  noteImages: [],
+  citation: '',
+  bibtex: '',
+};
+
+function parseBibtex(raw) {
+  if (!raw || !raw.trim()) return {};
+  const extractField = (name) => {
+    const re = new RegExp(`${name}\\s*=\\s*(?:\\{([^{}]*(?:\\{[^{}]*\\}[^{}]*)*)\\}|"([^"]*)")`, 'i');
+    const m = raw.match(re);
+    return m ? (m[1] || m[2] || '').replace(/\s+/g, ' ').trim() : '';
+  };
+
+  const title = extractField('title').replace(/[{}]/g, '');
+  const authors = extractField('author').replace(/\s+and\s+/gi, ', ').replace(/[{}]/g, '');
+  const year = extractField('year');
+  const venue =
+    extractField('booktitle') ||
+    extractField('journal') ||
+    extractField('publisher') ||
+    extractField('organization') ||
+    '';
+  const url = extractField('url');
+  const citation = title
+    ? `${authors || 'Author'}. (${year || 'n.d.'}). ${title}.${venue ? ` ${venue}.` : ''}`
+    : '';
+
+  return { title, authors, year, venue, url, citation };
+}
+
+function loadInitialItems() {
+  const base = Array.isArray(readingListData) ? readingListData : [];
+  if (!IS_DEV) return base;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : base;
+  } catch {
+    return base;
+  }
+}
+
 export default function ReadingListPage() {
-  const items = Array.isArray(readingListData) ? readingListData : [];
+  const [items, setItems] = useState(loadInitialItems);
+  const [mode, setMode] = useState('reader'); // 'reader' | 'author' (author only in DEV)
+  const isAuthor = IS_DEV && mode === 'author';
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
-  const [activeId, setActiveId] = useState(items[0]?.id || null);
+  const [activeId, setActiveId] = useState(() => loadInitialItems()[0]?.id || null);
   const [activeTab, setActiveTab] = useState('summary');
   const [copiedKey, setCopiedKey] = useState(null);
 
-  const categories = useMemo(() => {
-    const set = new Set();
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [newCategory, setNewCategory] = useState('');
+  const [customCategories, setCustomCategories] = useState([]);
+  const [formError, setFormError] = useState('');
+  const fileInputRef = useRef(null);
+  const imgInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!IS_DEV) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [items]);
+
+  const allCategories = useMemo(() => {
+    const set = new Set(DEFAULT_CATEGORIES);
+    customCategories.forEach((c) => set.add(c));
     items.forEach((it) => {
       if (it.category) set.add(it.category);
     });
-    return ['All', ...Array.from(set)];
-  }, [items]);
+    return Array.from(set);
+  }, [items, customCategories]);
+
+  const filterCategories = useMemo(() => ['All', ...allCategories], [allCategories]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -64,29 +162,545 @@ export default function ReadingListPage() {
     setTimeout(() => setCopiedKey(null), 1500);
   };
 
+  const openCreateForm = () => {
+    setForm({ ...EMPTY_FORM, category: allCategories[0] || 'Agentic Security' });
+    setFormError('');
+    setShowForm(true);
+  };
+
+  const openEditForm = (item) => {
+    setForm({
+      id: item.id,
+      title: item.title || '',
+      authors: item.authors || '',
+      year: item.year || '',
+      venue: item.venue || '',
+      category: item.category || allCategories[0] || 'Agentic Security',
+      status: STATUSES.includes(item.status) ? item.status : 'Completed',
+      url: item.url || '',
+      tagsText: (item.tags || []).join(', '),
+      application: item.application || '',
+      summary: item.summary || '',
+      takeawaysText: (item.takeaways || []).join('\n'),
+      notes: item.notes || '',
+      noteBulletsText: (item.noteBullets || []).join('\n'),
+      noteImages: Array.isArray(item.noteImages) ? item.noteImages : [],
+      citation: item.citation || '',
+      bibtex: item.bibtex || '',
+    });
+    setFormError('');
+    setShowForm(true);
+  };
+
+  const handleParseBibtex = () => {
+    const parsed = parseBibtex(form.bibtex);
+    if (!parsed.title) {
+      setFormError('Could not extract title from BibTeX.');
+      return;
+    }
+    setForm((prev) => ({
+      ...prev,
+      title: parsed.title || prev.title,
+      authors: parsed.authors || prev.authors,
+      year: parsed.year || prev.year,
+      venue: parsed.venue || prev.venue,
+      url: parsed.url || prev.url,
+      citation: parsed.citation || prev.citation,
+    }));
+    setFormError('');
+  };
+
+  const handleAddCategory = () => {
+    const trimmed = newCategory.trim();
+    if (!trimmed) return;
+    if (!allCategories.includes(trimmed)) {
+      setCustomCategories((prev) => [...prev, trimmed]);
+    }
+    setForm((prev) => ({ ...prev, category: trimmed }));
+    setNewCategory('');
+  };
+
+  const handleImagePaste = (e) => {
+    const itemsList = e.clipboardData?.items || [];
+    for (const item of itemsList) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (!file) continue;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setForm((prev) => ({
+            ...prev,
+            noteImages: [...prev.noteImages, { src: String(reader.result), caption: '' }],
+          }));
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+  };
+
+  const handleImageFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm((prev) => ({
+        ...prev,
+        noteImages: [...prev.noteImages, { src: String(reader.result), caption: '' }],
+      }));
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveForm = (e) => {
+    e.preventDefault();
+    if (!form.title.trim()) {
+      setFormError('Title is required.');
+      return;
+    }
+
+    const record = {
+      id: form.id || `ref-${Date.now()}`,
+      title: form.title.trim(),
+      authors: form.authors.trim() || 'Unknown Author',
+      year: form.year.trim() || '2026',
+      venue: form.venue.trim(),
+      category: form.category,
+      status: form.status,
+      url: form.url.trim(),
+      tags: form.tagsText.split(',').map((t) => t.trim()).filter(Boolean),
+      application: form.application.trim(),
+      summary: form.summary.trim(),
+      takeaways: form.takeawaysText.split('\n').map((l) => l.trim()).filter(Boolean),
+      notes: form.notes.trim(),
+      noteBullets: form.noteBulletsText.split('\n').map((l) => l.trim()).filter(Boolean),
+      noteImages: form.noteImages,
+      citation:
+        form.citation.trim() ||
+        `${form.authors.trim() || 'Author'}. (${form.year.trim() || '2026'}). ${form.title.trim()}.`,
+      bibtex: form.bibtex.trim(),
+    };
+
+    if (form.id) {
+      setItems((prev) => prev.map((it) => (it.id === form.id ? record : it)));
+    } else {
+      setItems((prev) => [record, ...prev]);
+    }
+
+    setActiveId(record.id);
+    setActiveTab('notes');
+    setShowForm(false);
+    setForm(EMPTY_FORM);
+    setFormError('');
+  };
+
+  const handleDelete = (id) => {
+    if (!window.confirm('Delete this reference from your local list?')) return;
+    setItems((prev) => {
+      const next = prev.filter((it) => it.id !== id);
+      if (activeId === id) setActiveId(next[0]?.id || null);
+      return next;
+    });
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'readingList.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportJson = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!Array.isArray(parsed)) {
+          alert('JSON must be an array.');
+          return;
+        }
+        setItems(parsed);
+        setActiveId(parsed[0]?.id || null);
+      } catch {
+        alert('Invalid JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   return (
     <section className="mx-auto max-w-4xl px-5 py-12 text-zinc-900">
       {/* Header */}
-      <div className="border-b border-zinc-200 pb-6">
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-emerald-700"
-          style={{ fontFamily: "'JetBrains Mono', monospace" }}
-        >
-          <span className="inline-flex items-center gap-2">
+      <div className="flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end">
+        <div>
+          <div
+            className="flex flex-wrap items-center gap-2 text-xs font-medium text-emerald-700"
+            style={{ fontFamily: "'JetBrains Mono', monospace" }}
+          >
             <BookOpen className="h-4 w-4" />
             Reading List &amp; Research Notes
-          </span>
-          <span className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] text-zinc-500">
-            READ-ONLY
-          </span>
+            {!IS_DEV && (
+              <span className="rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[10px] text-zinc-500">
+                READ-ONLY
+              </span>
+            )}
+          </div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">
+            Annotated Reading List
+          </h1>
+          <p className="mt-2 text-sm text-zinc-600">
+            Papers, frameworks, and technical notes on cybersecurity GRC, AI governance, and agentic risk.
+          </p>
         </div>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">
-          Annotated Reading List
-        </h1>
-        <p className="mt-2 text-sm text-zinc-600">
-          Papers, frameworks, and technical notes on cybersecurity GRC, AI governance, and agentic risk.
-        </p>
+
+        {/* Local-only Mode Switcher */}
+        {IS_DEV && (
+          <div
+            className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-1 text-[11px]"
+            style={{ fontFamily: "'JetBrains Mono', monospace" }}
+          >
+            <button
+              type="button"
+              onClick={() => { setMode('reader'); setShowForm(false); }}
+              className={`rounded-md px-3 py-1 transition ${
+                mode === 'reader' ? 'bg-white font-medium text-zinc-950 shadow-sm' : 'text-zinc-500'
+              }`}
+            >
+              Reader
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('author')}
+              className={`rounded-md px-3 py-1 transition ${
+                mode === 'author' ? 'bg-emerald-700 font-medium text-white shadow-sm' : 'text-zinc-500'
+              }`}
+            >
+              Author (Local)
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Author Toolbar (DEV only) */}
+      {isAuthor && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+          <span
+            className="text-[11px] text-emerald-900"
+            style={{ fontFamily: "'JetBrains Mono', monospace" }}
+          >
+            Local Author Mode · Export JSON → replace <code>src/data/readingList.json</code> → git push
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openCreateForm}
+              className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Paper
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              onChange={handleImportJson}
+              className="hidden"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Author Form */}
+      {isAuthor && showForm && (
+        <form
+          onSubmit={handleSaveForm}
+          className="mt-5 space-y-4 rounded-xl border border-zinc-900 bg-zinc-50 p-5"
+        >
+          <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
+            <h2
+              className="text-xs font-semibold uppercase tracking-wider text-zinc-900"
+              style={{ fontFamily: "'JetBrains Mono', monospace" }}
+            >
+              {form.id ? 'Edit Paper' : 'Add Paper'}
+            </h2>
+            <button type="button" onClick={() => setShowForm(false)} className="text-zinc-500 hover:text-zinc-900">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {formError && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {formError}
+            </div>
+          )}
+
+          {/* BibTeX Auto-parser */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-zinc-700">BibTeX (optional auto-fill)</label>
+              <button
+                type="button"
+                onClick={handleParseBibtex}
+                className="rounded border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100"
+              >
+                Parse BibTeX
+              </button>
+            </div>
+            <textarea
+              rows={3}
+              value={form.bibtex}
+              onChange={(e) => setForm({ ...form, bibtex: e.target.value })}
+              placeholder="@article{...}"
+              className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-[11px] text-zinc-900"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block text-xs text-zinc-700">
+              Title *
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              />
+            </label>
+            <label className="block text-xs text-zinc-700">
+              Authors
+              <input
+                type="text"
+                value={form.authors}
+                onChange={(e) => setForm({ ...form, authors: e.target.value })}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              />
+            </label>
+            <label className="block text-xs text-zinc-700">
+              Year
+              <input
+                type="text"
+                value={form.year}
+                onChange={(e) => setForm({ ...form, year: e.target.value })}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              />
+            </label>
+            <label className="block text-xs text-zinc-700">
+              Venue / Publisher
+              <input
+                type="text"
+                value={form.venue}
+                onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              />
+            </label>
+            <div className="text-xs text-zinc-700">
+              <span>Category</span>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              >
+                {allCategories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <div className="mt-1.5 flex gap-1.5">
+                <input
+                  type="text"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  placeholder="New category..."
+                  className="flex-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-[11px]"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCategory}
+                  className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium hover:bg-zinc-100"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+            <label className="block text-xs text-zinc-700">
+              Status
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs text-zinc-700">
+              Source URL
+              <input
+                type="url"
+                value={form.url}
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+                placeholder="https://..."
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              />
+            </label>
+            <label className="block text-xs text-zinc-700">
+              Linked MVP / Case
+              <input
+                type="text"
+                value={form.application}
+                onChange={(e) => setForm({ ...form, application: e.target.value })}
+                placeholder="e.g. MCP Matrix MVP"
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+              />
+            </label>
+          </div>
+
+          <label className="block text-xs text-zinc-700">
+            Tags (comma-separated)
+            <input
+              type="text"
+              value={form.tagsText}
+              onChange={(e) => setForm({ ...form, tagsText: e.target.value })}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+            />
+          </label>
+
+          <label className="block text-xs text-zinc-700">
+            Summary
+            <textarea
+              rows={2}
+              value={form.summary}
+              onChange={(e) => setForm({ ...form, summary: e.target.value })}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+            />
+          </label>
+
+          <label className="block text-xs text-zinc-700">
+            Key Takeaways (one per line)
+            <textarea
+              rows={3}
+              value={form.takeawaysText}
+              onChange={(e) => setForm({ ...form, takeawaysText: e.target.value })}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+            />
+          </label>
+
+          <label className="block text-xs text-zinc-700">
+            My Notes (paragraph)
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+            />
+          </label>
+
+          <label className="block text-xs text-zinc-700">
+            My Notes Bullets (one per line)
+            <textarea
+              rows={3}
+              value={form.noteBulletsText}
+              onChange={(e) => setForm({ ...form, noteBulletsText: e.target.value })}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+            />
+          </label>
+
+          {/* Paste / Upload Images */}
+          <div className="space-y-2">
+            <div
+              onPaste={handleImagePaste}
+              tabIndex={0}
+              className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-300 bg-white p-4 text-center text-xs text-zinc-500 outline-none focus:border-emerald-600"
+            >
+              <ImageIcon className="mb-1 h-4 w-4 text-zinc-400" />
+              <p>Click here and press Cmd/Ctrl+V to paste a screenshot</p>
+              <button
+                type="button"
+                onClick={() => imgInputRef.current?.click()}
+                className="mt-2 rounded border border-zinc-300 px-2.5 py-1 text-[11px] text-zinc-700 hover:bg-zinc-50"
+              >
+                Or upload image file
+              </button>
+              <input
+                ref={imgInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageFile}
+                className="hidden"
+              />
+            </div>
+
+            {form.noteImages.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {form.noteImages.map((img, idx) => (
+                  <div key={idx} className="relative overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                    <img src={img.src} alt="" className="h-24 w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          noteImages: prev.noteImages.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="absolute right-1 top-1 rounded-full bg-zinc-900/80 p-1 text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <label className="block text-xs text-zinc-700">
+            Citation (APA)
+            <input
+              type="text"
+              value={form.citation}
+              onChange={(e) => setForm({ ...form, citation: e.target.value })}
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs"
+            />
+          </label>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="rounded-md border border-zinc-300 bg-white px-3.5 py-2 text-xs text-zinc-700 hover:bg-zinc-100"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-md bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800"
+            >
+              Save Paper
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Filter & Search */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -102,7 +716,7 @@ export default function ReadingListPage() {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {categories.map((c) => (
+          {filterCategories.map((c) => (
             <button
               key={c}
               type="button"
@@ -120,7 +734,7 @@ export default function ReadingListPage() {
         </div>
       </div>
 
-      {/* Items */}
+      {/* List */}
       <div className="mt-6 space-y-3">
         {filtered.map((item) => {
           const isOpen = activeId === item.id;
@@ -131,9 +745,7 @@ export default function ReadingListPage() {
             <article
               key={item.id}
               className={`rounded-xl border transition ${
-                isOpen
-                  ? 'border-zinc-900 bg-white shadow-sm'
-                  : 'border-zinc-200 bg-white hover:border-zinc-400'
+                isOpen ? 'border-zinc-900 bg-white shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-400'
               }`}
             >
               <button
@@ -147,28 +759,11 @@ export default function ReadingListPage() {
                     style={{ fontFamily: "'JetBrains Mono', monospace" }}
                   >
                     {item.category && <span className="text-emerald-700">{item.category}</span>}
-                    {item.year && (
-                      <>
-                        <span>·</span>
-                        <span>{item.year}</span>
-                      </>
-                    )}
-                    {item.venue && (
-                      <>
-                        <span>·</span>
-                        <span>{item.venue}</span>
-                      </>
-                    )}
-                    {item.status && (
-                      <>
-                        <span>·</span>
-                        <span>{item.status}</span>
-                      </>
-                    )}
+                    {item.year && (<><span>·</span><span>{item.year}</span></>)}
+                    {item.venue && (<><span>·</span><span>{item.venue}</span></>)}
+                    {item.status && (<><span>·</span><span>{item.status}</span></>)}
                   </div>
-                  <h2 className="mt-1 text-base font-semibold text-zinc-950">
-                    {item.title}
-                  </h2>
+                  <h2 className="mt-1 text-base font-semibold text-zinc-950">{item.title}</h2>
                   <p className="mt-0.5 text-xs text-zinc-600">{item.authors}</p>
                   {(item.tags || []).length > 0 && (
                     <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -217,18 +812,42 @@ export default function ReadingListPage() {
                       ))}
                     </div>
 
-                    {item.url && (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950"
-                        style={{ fontFamily: "'JetBrains Mono', monospace" }}
-                      >
-                        Source
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
+                    <div
+                      className="flex flex-wrap items-center gap-3 text-[11px]"
+                      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                    >
+                      {item.url && (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-zinc-700 hover:text-zinc-950"
+                        >
+                          Source
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {isAuthor && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(item)}
+                            className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-950"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.id)}
+                            className="inline-flex items-center gap-1 text-red-600 hover:text-red-800"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-4 text-xs leading-relaxed text-zinc-800">
@@ -282,15 +901,8 @@ export default function ReadingListPage() {
                               const src = typeof img === 'string' ? img : img.src;
                               const caption = typeof img === 'string' ? '' : img.caption;
                               return (
-                                <figure
-                                  key={idx}
-                                  className="overflow-hidden rounded-lg border border-zinc-200 bg-white"
-                                >
-                                  <img
-                                    src={src}
-                                    alt={caption || `Note attachment ${idx + 1}`}
-                                    className="w-full object-contain"
-                                  />
+                                <figure key={idx} className="overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                                  <img src={src} alt={caption || `Note image ${idx + 1}`} className="w-full object-contain" />
                                   {caption && (
                                     <figcaption className="border-t border-zinc-100 px-2.5 py-1.5 text-[11px] text-zinc-500">
                                       {caption}
@@ -371,7 +983,9 @@ export default function ReadingListPage() {
         {filtered.length === 0 && (
           <div className="rounded-xl border border-zinc-200 bg-zinc-50 py-10 text-center text-xs text-zinc-500">
             {items.length === 0
-              ? 'Reading list is empty. Export JSON from Author Mode into src/data/readingList.json and push to publish.'
+              ? isAuthor
+                ? 'Reading list is empty. Click "Add Paper" to start.'
+                : 'No references published yet.'
               : 'No matching references found.'}
           </div>
         )}
