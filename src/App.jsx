@@ -149,7 +149,7 @@ const CREDENTIALS_STRIP = [
   { label: 'ISO 27001 Lead Auditor & Implementer (EY CertifyPoint)', url: '' },
   { label: 'CCAR-P', url: 'https://www.credly.com/earner/earned/badge/c3ee7e3f-5713-4056-ada7-713642e5b21a' },
   { label: 'CCDV-F', url: 'https://www.credly.com/earner/earned/badge/f0b362c6-e8de-4615-b9d4-e70bb49d0caa' },
-  { label: 'CCAO-F', url: '' },
+  { label: 'CCAO-F', url: 'https://www.credly.com/badges/ef06266b-9ec4-489e-a4dd-fc1fe5cd925a/public_url' },
   { label: 'Security+', url: 'https://www.credly.com/earner/earned/badge/10ec2089-6e72-4dbc-99c1-83af853fff74' },
   { label: 'DEF CON 28 Speaker', url: 'https://www.youtube.com/watch?v=wNu4wAAQY-8' },
   { label: 'DEF CON 29 Speaker', url: 'https://www.youtube.com/watch?v=UF5RhUXqkBQ' },
