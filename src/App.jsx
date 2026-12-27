@@ -3,6 +3,7 @@ import FairnessRubricDemo from './components/FairnessRubricDemo';
 import CcmBlueprintDemo from './components/CcmBlueprintDemo';
 import MultiAgentReviewDemo from './components/MultiAgentReviewDemo';
 import ReadingListPage from './components/ReadingListPage';
+import PublicImpactSection from './components/PublicImpactSection';
 import React, { useState, useEffect } from 'react';
 import {
   Mail,
@@ -787,6 +788,7 @@ export default function App() {
         </section>
       </main>
 
+      <PublicImpactSection />
       <footer className="border-t border-zinc-200 bg-white py-6 text-xs text-zinc-500">
         <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-2 px-5 sm:flex-row sm:items-center sm:px-8">
           <span>Sang Oun Lee · Arlington, VA</span>
