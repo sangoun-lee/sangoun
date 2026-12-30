@@ -319,11 +319,6 @@ export default function App() {
 
           </p>
 
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-500">
-            Because enterprise artifacts stay confidential, this site highlights concepts,
-            reference architectures, and working MVPs built on public standards.
-          </p>
-
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#contact"
