@@ -71,7 +71,7 @@ function renderInlineMarkdown(text) {
 
 function parseNoteBlocks(raw) {
   if (!raw || !raw.trim()) return [];
-  const normalized = raw
+  const normalized = String(raw)
     .replace(/\r\n/g, '\n')
     .replace(/\s*\|\|\s*/g, '\n')
     .replace(/\s+(#{1,3}\s+)/g, '\n\n$1');
@@ -81,34 +81,36 @@ function parseNoteBlocks(raw) {
   let heading = '';
   let tableBuf = [];
 
+  const isSeparatorRow = (cells) =>
+    cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
+
+  const splitCells = (line) =>
+    line
+      .replace(/^\|+/, '')
+      .replace(/\|+$/, '')
+      .split('|')
+      .map((c) => c.trim());
+
   const flushTable = () => {
     const pipeLines = tableBuf.filter((l) => l.includes('|'));
     tableBuf = [];
-    if (pipeLines.length < 2) {
-      pipeLines.forEach((l) => blocks.push({ type: 'text', heading, text: l }));
-      heading = '';
-      return;
+    if (!pipeLines.length) return;
+
+    const rows = pipeLines.map(splitCells).filter((r) => r.some(Boolean));
+    if (rows.length >= 2) {
+      const headers = rows[0];
+      const bodyRows = rows.slice(1).filter((r) => !isSeparatorRow(r));
+      if (headers.length >= 2 && bodyRows.length > 0) {
+        blocks.push({ type: 'table', heading, headers, rows: bodyRows });
+        heading = '';
+        return;
+      }
     }
 
-    const splitRow = (row) =>
-      row
-        .replace(/^\|+/, '')
-        .replace(/\|+$/, '')
-        .split('|')
-        .map((c) => c.trim());
-
-    const headers = splitRow(pipeLines[0]);
-    const sepIdx = pipeLines.findIndex((l, idx) => idx > 0 && /^[\s|:-]+$/.test(l));
-    const bodyStart = sepIdx === 1 ? 2 : 1;
-    const rows = pipeLines
-      .slice(bodyStart)
-      .map(splitRow)
-      .filter((r) => r.some(Boolean));
-
-    if (headers.length > 0 && rows.length > 0) {
-      blocks.push({ type: 'table', heading, headers, rows });
+    pipeLines.forEach((l) => {
+      blocks.push({ type: 'text', heading, text: l });
       heading = '';
-    }
+    });
   };
 
   for (const line of lines) {
@@ -123,16 +125,16 @@ function parseNoteBlocks(raw) {
     }
     if (line.includes('|')) {
       tableBuf.push(line);
-    } else {
-      flushTable();
-      blocks.push({ type: 'text', heading, text: line });
-      heading = '';
+      continue;
     }
+    flushTable();
+    blocks.push({ type: 'text', heading, text: line });
+    heading = '';
   }
   flushTable();
+
   return blocks;
 }
-
 function parseBibtex(raw) {
   if (!raw || !raw.trim()) return {};
   const extractField = (name) => {
