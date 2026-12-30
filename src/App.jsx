@@ -316,9 +316,7 @@ export default function App() {
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-zinc-600 sm:text-lg">
             Over the past decade, I have shipped reusable MCP control frameworks for 50+ AI
             products, automated continuous control monitoring across 600+ products, and led
-            national and municipal security modernization. Currently exploring{' '}
-            <span className="font-medium text-zinc-900">AI fairness and neutrality</span> alongside
-            public-source MVPs.
+
           </p>
 
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-500">
