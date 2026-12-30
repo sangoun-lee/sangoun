@@ -73,42 +73,42 @@ function parseNoteBlocks(raw) {
   if (!raw || !raw.trim()) return [];
   const normalized = String(raw)
     .replace(/\r\n/g, '\n')
-    .replace(/\s*\|\|\s*/g, '\n')
     .replace(/\s+(#{1,3}\s+)/g, '\n\n$1');
 
   const lines = normalized.split('\n').map((l) => l.trim());
   const blocks = [];
   let heading = '';
-  let tableBuf = [];
+  let tableRows = [];
 
   const isSeparatorRow = (cells) =>
     cells.length > 0 && cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
 
-  const splitCells = (line) =>
-    line
+  const splitRowCells = (line) => {
+    if (line.includes('||')) {
+      return line.split('||').map((c) => c.trim());
+    }
+    return line
       .replace(/^\|+/, '')
       .replace(/\|+$/, '')
       .split('|')
       .map((c) => c.trim());
+  };
 
   const flushTable = () => {
-    const pipeLines = tableBuf.filter((l) => l.includes('|'));
-    tableBuf = [];
-    if (!pipeLines.length) return;
-
-    const rows = pipeLines.map(splitCells).filter((r) => r.some(Boolean));
-    if (rows.length >= 2) {
-      const headers = rows[0];
-      const bodyRows = rows.slice(1).filter((r) => !isSeparatorRow(r));
+    if (!tableRows.length) return;
+    const cleaned = tableRows.filter((r) => r.some(Boolean));
+    tableRows = [];
+    if (cleaned.length >= 2) {
+      const headers = cleaned[0];
+      const bodyRows = cleaned.slice(1).filter((r) => !isSeparatorRow(r));
       if (headers.length >= 2 && bodyRows.length > 0) {
         blocks.push({ type: 'table', heading, headers, rows: bodyRows });
         heading = '';
         return;
       }
     }
-
-    pipeLines.forEach((l) => {
-      blocks.push({ type: 'text', heading, text: l });
+    cleaned.forEach((cells) => {
+      blocks.push({ type: 'text', heading, text: cells.join(' / ') });
       heading = '';
     });
   };
@@ -123,8 +123,8 @@ function parseNoteBlocks(raw) {
       heading = line.replace(/^#{1,3}\s+/, '').trim();
       continue;
     }
-    if (line.includes('|')) {
-      tableBuf.push(line);
+    if (line.includes('||') || /^\|.*\|$/.test(line)) {
+      tableRows.push(splitRowCells(line));
       continue;
     }
     flushTable();
