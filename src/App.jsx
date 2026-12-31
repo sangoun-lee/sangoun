@@ -1,6 +1,8 @@
 import McpMatrixDemo from './components/McpMatrixDemo';
 import FairnessRubricDemo from './components/FairnessRubricDemo';
 import AgenticThreatModelDemo from './components/AgenticThreatModelDemo';
+import TabletopSimulatorDemo from './components/TabletopSimulatorDemo';
+import AwsAuditMapperDemo from './components/AwsAuditMapperDemo';
 import CcmBlueprintDemo from './components/CcmBlueprintDemo';
 import MultiAgentReviewDemo from './components/MultiAgentReviewDemo';
 import ReadingListPage from './components/ReadingListPage';
@@ -126,6 +128,34 @@ const MVP_PROJECTS = [
         'Exception routing by severity and remediation SLA',
       ],
     },
+  },
+  {
+    id: 'dual-track-tabletop',
+    title: 'Dual-Track Incident Tabletop Simulator',
+    category: 'Cyber GRC',
+    status: 'MVP',
+    summary:
+      'Aligns executive decision injects and engineering log/containment actions on one timeline with safety vs. containment trade-offs.',
+    tags: ['Tabletop', 'Incident Response', 'NIST CSF', 'ISO 27001'],
+    highlights: [
+      'T+0 to T+90 executive and engineering bridge sync',
+      'Safety vs. containment posture comparison',
+      'Declare, containment, and comms SLA targets',
+    ],
+  },
+  {
+    id: 'aws-audit-mapper',
+    title: 'AWS IAM/PAM & Logging Audit Evidence Mapper',
+    category: 'Cyber GRC',
+    status: 'MVP',
+    summary:
+      'Maps IAM/PAM policies, CloudTrail, and Config evidence against design vs. operating effectiveness and POA&M retest criteria.',
+    tags: ['AWS IAM/PAM', 'CloudTrail', 'Audit Evidence', 'POA&M'],
+    highlights: [
+      'Evidence-backed IAM, logging, and config checks',
+      'Separates design adequacy from operating proof',
+      'Interactive retest verification state',
+    ],
   },
   {
     id: 'agentic-stride-review',
@@ -519,6 +549,10 @@ export default function App() {
                     setActiveModal('mcp');
                   } else if (mvp.title.includes('Continuous Control')) {
                     setActiveModal('ccm');
+                  } else if (mvp.id === 'dual-track-tabletop') {
+                    setActiveModal('tabletop');
+                  } else if (mvp.id === 'aws-audit-mapper') {
+                    setActiveModal('aws-audit');
                   } else if (mvp.id === 'agentic-stride-review') {
                     setActiveModal('agentic');
                   } else if (mvp.title.includes('Fairness')) {
@@ -578,6 +612,8 @@ export default function App() {
                 {activeModal === 'mcp' && <McpMatrixDemo />}
                 {activeModal === 'ccm' && <CcmBlueprintDemo />}
                 {activeModal === 'agentic' && <AgenticThreatModelDemo />}
+                {activeModal === 'tabletop' && <TabletopSimulatorDemo />}
+                {activeModal === 'aws-audit' && <AwsAuditMapperDemo />}
                 {activeModal === 'fairness' && <FairnessRubricDemo />}
               </div>
             </div>
