@@ -174,7 +174,7 @@ const MVP_PROJECTS = [
   {
     id: 'fairness-rubric',
     title: 'AI Fairness & Neutrality Rubric',
-    category: 'AI Fairness',
+    category: 'AI Fairness & Neutrality',
     status: 'Exploring',
     summary:
       'Early-stage evaluation checklist exploring bias, neutrality, human oversight, and refusal boundaries for enterprise AI deployments.',
@@ -212,7 +212,7 @@ const RECOGNITIONS = [
   'Pilot Tester, ISC2 AI Security Certification Exam',
 ];
 
-const CATEGORIES = ['All', 'AI Governance', 'Cyber GRC', 'AI Fairness'];
+const CATEGORIES = ['All', 'AI Governance', 'Cyber GRC', 'AI Fairness & Neutrality'];
 
 export default function App() {
   const [activeNav, setActiveNav] = useState('overview');

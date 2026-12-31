@@ -142,10 +142,10 @@ export default function FairnessRubricDemo() {
             style={{ fontFamily: "'JetBrains Mono', monospace" }}
           >
             <Scale className="h-4 w-4" />
-            Interactive Rubric · AI Fairness &amp; Neutrality
+            Interactive Rubric · AI Fairness & Neutrality &amp; Neutrality
           </div>
           <h3 className="mt-1 text-lg font-semibold text-zinc-950">
-            AI Fairness &amp; Neutrality Rubric
+            AI Fairness & Neutrality &amp; Neutrality Rubric
           </h3>
         </div>
 
