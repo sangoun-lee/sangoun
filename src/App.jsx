@@ -511,6 +511,7 @@ export default function App() {
                     ))}
                   </div>
 
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => {
@@ -542,6 +543,7 @@ export default function App() {
                 >
                   {showAgentDemo ? 'Hide Agent Review MVP' : 'Open Agent Review MVP'}
                 </button>
+                </div>
                 </div>
               </article>
             ))}
