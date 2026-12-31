@@ -78,8 +78,9 @@ export default function AgenticThreatModelDemo() {
           Pre-Production Security Review: Enterprise Research &amp; Ticketing Agent
         </h3>
         <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">
-          Based on assessing 50+ internal and third-party agentic AI tools against NIST AI RMF,
-          ISO/IEC 42001, OWASP Top 10 for LLM, and MITRE ATLAS. Focuses on concrete deployment
+          Public-source security review methodology for agentic AI workflows, mapping STRIDE
+          threat modeling to OWASP LLM/MCP guidance, MITRE ATLAS, NIST AI RMF, and ISO/IEC
+          42001. Focuses on concrete deployment
           controls tied to real tool boundaries rather than generic risk scores.
         </p>
       </div>
