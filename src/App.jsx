@@ -499,7 +499,7 @@ export default function App() {
                 </div>
 
                 <div className="mt-5">
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     {mvp.tags.map((tag) => (
                       <span
                         key={tag}
