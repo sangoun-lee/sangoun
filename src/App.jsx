@@ -1,5 +1,6 @@
 import McpMatrixDemo from './components/McpMatrixDemo';
 import FairnessRubricDemo from './components/FairnessRubricDemo';
+import AgenticThreatModelDemo from './components/AgenticThreatModelDemo';
 import CcmBlueprintDemo from './components/CcmBlueprintDemo';
 import MultiAgentReviewDemo from './components/MultiAgentReviewDemo';
 import ReadingListPage from './components/ReadingListPage';
@@ -127,6 +128,20 @@ const MVP_PROJECTS = [
     },
   },
   {
+    id: 'agentic-stride-review',
+    title: 'Agentic AI Threat Model (STRIDE)',
+    category: 'AI Governance',
+    status: 'Case Study',
+    summary:
+      'Pre-production security review of an enterprise research & ticketing agent mapped to OWASP LLM, MITRE ATLAS, and MCP privilege boundaries.',
+    tags: ['STRIDE', 'Agentic AI', 'MCP', 'OWASP LLM'],
+    highlights: [
+      'Data flow diagram with 3 explicit trust boundaries',
+      'STRIDE matrix mapped to OWASP LLM & MITRE ATLAS',
+      'Conditional approval ADR with HITL enforcement gates',
+    ],
+  },
+  {
     id: 'fairness-rubric',
     title: 'AI Fairness & Neutrality Rubric',
     category: 'AI Fairness',
@@ -178,6 +193,7 @@ export default function App() {
   const [showAgentDemo, setShowAgentDemo] = useState(false);
   const [activePage, setActivePage] = useState('portfolio');
   const [showFairnessDemo, setShowFairnessDemo] = useState(false);
+  const [showAgenticDemo, setShowAgenticDemo] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -490,7 +506,11 @@ export default function App() {
                     setShowMcpDemo(false);
                     setShowFairnessDemo(false);
                     setShowCcmDemo((prev) => !prev);
+                  } else if (mvp.id === 'agentic-stride-review') {
+                    setShowFairnessDemo(false);
+                    setShowAgenticDemo((prev) => !prev);
                   } else if (mvp.title.includes('Fairness')) {
+                    setShowAgenticDemo(false);
                     setShowMcpDemo(false);
                     setShowCcmDemo(false);
                     setShowFairnessDemo((prev) => !prev);
@@ -549,6 +569,21 @@ export default function App() {
             </div>
           )}
         
+          {showAgenticDemo && (
+            <div className="mt-6 space-y-2">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setShowAgenticDemo(false)}
+                  className="text-xs font-medium text-zinc-500 hover:text-zinc-900"
+                >
+                  Close case study ×
+                </button>
+              </div>
+              <AgenticThreatModelDemo />
+            </div>
+          )}
+
           {showFairnessDemo && (
             <div className="mt-6">
               <div className="mb-2 flex justify-end">
