@@ -507,8 +507,22 @@ export default function App() {
                     setShowFairnessDemo(false);
                     setShowCcmDemo((prev) => !prev);
                   } else if (mvp.id === 'agentic-stride-review') {
+                    setShowMcpDemo(false);
+                    setShowCcmDemo(false);
                     setShowFairnessDemo(false);
-                    setShowAgenticDemo((prev) => !prev);
+                    setShowAgentDemo(false);
+                    setShowAgenticDemo((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        setTimeout(() => {
+                          document.getElementById('agentic-detail-panel')?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start',
+                          });
+                        }, 50);
+                      }
+                      return next;
+                    });
                   } else if (mvp.title.includes('Fairness')) {
                     setShowAgenticDemo(false);
                     setShowMcpDemo(false);
@@ -570,7 +584,7 @@ export default function App() {
           )}
         
           {showAgenticDemo && (
-            <div className="mt-6 space-y-2">
+            <div id="agentic-detail-panel" className="mt-6 scroll-mt-24 space-y-2">
               <div className="flex justify-end">
                 <button
                   type="button"
