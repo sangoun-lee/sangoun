@@ -134,7 +134,7 @@ const MVP_PROJECTS = [
     status: 'Case Study',
     summary:
       'Pre-production security review of an enterprise research & ticketing agent mapped to OWASP LLM, MITRE ATLAS, and MCP privilege boundaries.',
-    tags: ['STRIDE', 'Agentic AI', 'MCP', 'OWASP LLM'],
+    tags: ['STRIDE', 'Threat Modeling', 'Agentic AI', 'MCP', 'OWASP LLM'],
     highlights: [
       'Data flow diagram with 3 explicit trust boundaries',
       'STRIDE matrix mapped to OWASP LLM & MITRE ATLAS',
@@ -194,8 +194,24 @@ export default function App() {
   const [activePage, setActivePage] = useState('portfolio');
   const [showFairnessDemo, setShowFairnessDemo] = useState(false);
   const [showAgenticDemo, setShowAgenticDemo] = useState(false);
+  const [activeModal, setActiveModal] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+
+  useEffect(() => {
+    if (!activeModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setActiveModal(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeModal]);
 
   const emailAddress = 'eesangoun@gmail.com';
 
@@ -499,35 +515,13 @@ export default function App() {
                     type="button"
                     onClick={() => {
                   if (mvp.title.includes('MCP')) {
-                    setShowCcmDemo(false);
-                    setShowFairnessDemo(false);
-                    setShowMcpDemo((prev) => !prev);
+                    setActiveModal('mcp');
                   } else if (mvp.title.includes('Continuous Control')) {
-                    setShowMcpDemo(false);
-                    setShowFairnessDemo(false);
-                    setShowCcmDemo((prev) => !prev);
+                    setActiveModal('ccm');
                   } else if (mvp.id === 'agentic-stride-review') {
-                    setShowMcpDemo(false);
-                    setShowCcmDemo(false);
-                    setShowFairnessDemo(false);
-                    setShowAgentDemo(false);
-                    setShowAgenticDemo((prev) => {
-                      const next = !prev;
-                      if (next) {
-                        setTimeout(() => {
-                          document.getElementById('agentic-detail-panel')?.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'start',
-                          });
-                        }, 50);
-                      }
-                      return next;
-                    });
+                    setActiveModal('agentic');
                   } else if (mvp.title.includes('Fairness')) {
-                    setShowAgenticDemo(false);
-                    setShowMcpDemo(false);
-                    setShowCcmDemo(false);
-                    setShowFairnessDemo((prev) => !prev);
+                    setActiveModal('fairness');
                   } else {
                     setSelectedMvp(mvp);
                   }
@@ -553,63 +547,37 @@ export default function App() {
             ))}
           </div>
         
-          {showMcpDemo && (
-            <div className="mt-6">
-              <div className="mb-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowMcpDemo(false)}
-                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-                >
-                  Close panel ×
-                </button>
+          {activeModal && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-[2px]"
+              onClick={() => setActiveModal(null)}
+              role="dialog"
+              aria-modal="true"
+            >
+              <div
+                className="relative max-h-[88vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl sm:p-6"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3">
+                  <span
+                    className="text-xs font-medium text-zinc-500"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    MVP Brief Preview
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal(null)}
+                    className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-zinc-900 hover:text-zinc-950"
+                  >
+                    Close ×
+                  </button>
+                </div>
+                {activeModal === 'mcp' && <McpMatrixDemo />}
+                {activeModal === 'ccm' && <CcmBlueprintDemo />}
+                {activeModal === 'agentic' && <AgenticThreatModelDemo />}
+                {activeModal === 'fairness' && <FairnessRubricDemo />}
               </div>
-              <McpMatrixDemo />
-            </div>
-          )}
-        
-          {showCcmDemo && (
-            <div className="mt-6">
-              <div className="mb-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowCcmDemo(false)}
-                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-                >
-                  Close panel ×
-                </button>
-              </div>
-              <CcmBlueprintDemo />
-            </div>
-          )}
-        
-          {showAgenticDemo && (
-            <div id="agentic-detail-panel" className="mt-6 scroll-mt-24 space-y-2">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowAgenticDemo(false)}
-                  className="text-xs font-medium text-zinc-500 hover:text-zinc-900"
-                >
-                  Close case study ×
-                </button>
-              </div>
-              <AgenticThreatModelDemo />
-            </div>
-          )}
-
-          {showFairnessDemo && (
-            <div className="mt-6">
-              <div className="mb-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowFairnessDemo(false)}
-                  className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-                >
-                  Close panel ×
-                </button>
-              </div>
-              <FairnessRubricDemo />
             </div>
           )}
         
