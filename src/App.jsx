@@ -526,7 +526,7 @@ export default function App() {
                     setSelectedMvp(mvp);
                   }
                 }}
-                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-900 hover:text-emerald-700"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:border-zinc-900"
                   >
                     Inspect MVP brief
                     <ArrowUpRight className="h-3.5 w-3.5" />
