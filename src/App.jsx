@@ -511,7 +511,7 @@ export default function App() {
                     ))}
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <div className="mt-auto pt-5 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => {
